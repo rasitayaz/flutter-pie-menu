@@ -38,12 +38,7 @@ class PieButton extends StatefulWidget {
 class _PieButtonState extends State<PieButton>
     with SingleTickerProviderStateMixin {
   /// Controls [_scaleAnimation].
-  late final _scaleController = AnimationController(
-    duration: Duration(
-      milliseconds: _theme.pieBounceDuration.inMilliseconds ~/ 2,
-    ),
-    vsync: this,
-  );
+  late final _scaleController = AnimationController(vsync: this);
 
   /// Fade animation for the button.
   late final _scaleAnimation = Tween(
@@ -84,7 +79,11 @@ class _PieButtonState extends State<PieButton>
   @override
   Widget build(BuildContext context) {
     if (!_previouslyOpen && _state.menuOpen) {
-      _scaleController.forward(from: 0);
+      _scaleController
+        ..duration = Duration(
+          milliseconds: _theme.pieBounceDuration.inMilliseconds ~/ 2,
+        )
+        ..forward(from: 0);
     }
 
     _previouslyOpen = _state.menuOpen;

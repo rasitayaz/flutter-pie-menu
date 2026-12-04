@@ -169,7 +169,10 @@ class PieTheme {
   /// Can be used to display long tooltip texts in a single line.
   final bool tooltipUseFittedBox;
 
-  /// Duration of [PieButton] bounce animation.
+  /// Duration of the action buttons' bounce and entrance scaling.
+  ///
+  /// Set to [Duration.zero] to skip both effects. The menu and overlay
+  /// can still fade according to [fadeDuration].
   final Duration pieBounceDuration;
 
   /// Whether to bounce the [PieMenu] child on press.
