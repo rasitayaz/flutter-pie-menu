@@ -618,8 +618,12 @@ class PieCanvasCoreState extends State<PieCanvasCore>
       _attachTimer = Timer(Duration.zero, () {
         _detachTimer?.cancel();
 
-        _buttonBounceController.forward(from: 0);
-        _fadeController.forward(from: 0);
+        _buttonBounceController
+          ..duration = _theme.pieBounceDuration
+          ..forward(from: 0);
+        _fadeController
+          ..duration = _theme.fadeDuration
+          ..forward(from: 0);
 
         _menuRenderBox = renderBox;
         _menuOffset = renderBox.attached

@@ -102,6 +102,87 @@ void main() {
       expect(coloredBox.color, Colors.red);
     });
 
+    testWidgets('uses each menu’s animation durations on the same canvas', (
+      tester,
+    ) async {
+      final canvasController = PieCanvasController();
+      final animatedMenu = PieMenuController();
+      final instantMenu = PieMenuController();
+      addTearDown(canvasController.dispose);
+      addTearDown(animatedMenu.dispose);
+      addTearDown(instantMenu.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PieCanvas(
+            controller: canvasController,
+            child: Scaffold(
+              body: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    PieMenu(
+                      controller: animatedMenu,
+                      actions: [
+                        PieAction(
+                          tooltip: const Text('Animated action'),
+                          onSelect: () {},
+                          child: const Icon(Icons.add),
+                        ),
+                      ],
+                      child: const Text('Animated menu'),
+                    ),
+                    PieMenu(
+                      controller: instantMenu,
+                      theme: const PieTheme(
+                        overlayColor: Colors.red,
+                        customAngle: 0,
+                        radius: 80,
+                        pieBounceDuration: Duration.zero,
+                        fadeDuration: Duration.zero,
+                      ),
+                      actions: [
+                        PieAction(
+                          tooltip: const Text('Instant action'),
+                          onSelect: () {},
+                          child: const Icon(Icons.remove),
+                        ),
+                      ],
+                      child: const Text('Instant menu'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      animatedMenu.openMenu();
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.add), findsOneWidget);
+      canvasController.closeMenu();
+      await tester.pumpAndSettle();
+
+      final menuCenter = tester.getCenter(find.text('Instant menu'));
+      instantMenu.openMenu();
+      // Run the attach timer without advancing either animation.
+      await tester.pump(Duration.zero);
+
+      final overlay = find.byWidgetPredicate(
+        (widget) => widget is ColoredBox && widget.color == Colors.red,
+      );
+      expect(overlay, findsOneWidget);
+      final opacity = tester.widget<Opacity>(
+        find.ancestor(of: overlay, matching: find.byType(Opacity)).first,
+      );
+      expect(opacity.opacity, 1);
+
+      final actionCenter = tester.getCenter(find.byIcon(Icons.remove));
+      expect(actionCenter.dx, closeTo(menuCenter.dx + 80, 0.01));
+      expect(actionCenter.dy, closeTo(menuCenter.dy, 0.01));
+    });
+
     testWidgets('renders OverlayPainter when style is around', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
