@@ -37,28 +37,18 @@ Add the package with `flutter pub add pie_menu`.
 Wrap the widget that responds to gestures in a `PieMenu`. Give it a list of `PieAction`s to display as circular buttons, and place it inside a `PieCanvas`.
 
 ```dart
-import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart';
-import 'package:pie_menu/pie_menu.dart';
-
-Widget buildMenu({required VoidCallback onTap, required VoidCallback onLike}) {
-  return PieCanvas(
-    child: Center(
-      child: PieMenu(
-        onPressed: onTap,
-        actions: [
-          PieAction(
-            tooltip: const Text('Like'),
-            semanticsLabel: 'Like',
-            onSelect: onLike,
-            child: const Text('♥'),
-          ),
-        ],
-        child: const Text('Press and hold'),
-      ),
+PieMenu(
+  onPressed: onTap,
+  actions: [
+    PieAction(
+      tooltip: const Text('Like'),
+      semanticsLabel: 'Like',
+      onSelect: onLike,
+      child: const Text('♥'),
     ),
-  );
-}
+  ],
+  child: const Text('Press and hold'),
+)
 ```
 
 `PieCanvas` defines where the menu and overlay are drawn. To draw them over the whole page, wrap your `Scaffold` in a `PieCanvas`.
@@ -91,14 +81,9 @@ Set `PieCanvas.theme` to give its menus a shared `PieTheme`. Set `PieMenu.theme`
 ```dart
 PieCanvas(
   theme: const PieTheme(radius: 100),
-  child: Column(
-    children: [
-      const PieMenu(child: Text('Canvas theme')),
-      const PieMenu(
-        theme: PieTheme(radius: 70),
-        child: Text('Menu theme'),
-      ),
-    ],
+  child: const PieMenu(
+    theme: PieTheme(radius: 70),
+    child: Text('Smaller menu'),
   ),
 )
 ```
@@ -106,11 +91,9 @@ PieCanvas(
 To change just a few settings, call `PieTheme.of(context).copyWith(...)` using a context below the canvas, such as the one provided by `Builder`.
 
 ```dart
-Builder(
-  builder: (context) => PieMenu(
-    theme: PieTheme.of(context).copyWith(radius: 70),
-    child: const Text('Smaller menu'),
-  ),
+PieMenu(
+  theme: PieTheme.of(context).copyWith(radius: 70),
+  child: const Text('Smaller menu'),
 )
 ```
 
@@ -120,14 +103,8 @@ Use `buttonTheme` and `buttonThemeHovered` to set the button background and icon
 
 ```dart
 const PieTheme(
-  buttonTheme: PieButtonTheme(
-    backgroundColor: Color(0xFF2196F3),
-    iconColor: Color(0xFFFFFFFF),
-  ),
-  buttonThemeHovered: PieButtonTheme(
-    backgroundColor: Color(0xFF4CAF50),
-    iconColor: Color(0xFFFFFFFF),
-  ),
+  buttonTheme: PieButtonTheme(backgroundColor: Colors.blue, iconColor: Colors.white),
+  buttonThemeHovered: PieButtonTheme(backgroundColor: Colors.green, iconColor: Colors.white),
 )
 ```
 
@@ -136,11 +113,8 @@ Set `decoration` on a `PieButtonTheme` to control the button's shape, border, or
 ```dart
 const PieButtonTheme(
   backgroundColor: null,
-  iconColor: Color(0xFFFFFFFF),
-  decoration: BoxDecoration(
-    color: Color(0xFF2196F3),
-    shape: BoxShape.circle,
-  ),
+  iconColor: Colors.white,
+  decoration: BoxDecoration(color: Colors.blue, shape: BoxShape.circle),
 )
 ```
 
@@ -152,14 +126,7 @@ Use `PieAction.builder` to build an action button's content based on whether it 
 PieAction.builder(
   tooltip: const Text('Like'),
   onSelect: onLike,
-  builder: (hovered) {
-    return Text(
-      '<3',
-      style: TextStyle(
-        color: hovered ? const Color(0xFF4CAF50) : const Color(0xFFF44336),
-      ),
-    );
-  },
+  builder: (hovered) => Text(hovered ? 'Liked' : 'Like'),
 )
 ```
 
@@ -226,28 +193,22 @@ const PieTheme(
 Pass a `PieMenuController` to a `PieMenu` to call `openMenu`, `closeMenu`, or `toggleMenu`. Create it in your widget's `State` and dispose of it with that state.
 
 ```dart
-final _menuController = PieMenuController();
+final menuController = PieMenuController();
 
-void _openMenu() {
-  _menuController.openMenu(menuAlignment: Alignment.center);
-}
+PieMenu(controller: menuController, child: const Text('Press and hold'));
 
-@override
-void dispose() {
-  _menuController.dispose();
-  super.dispose();
-}
+menuController.openMenu();
 ```
 
-Pass `_menuController` as the menu's `controller`. To close whichever menu is open on a canvas, give `PieCanvas` a `PieCanvasController` and call `closeMenu()` on it.
+To close whichever menu is open on a canvas, give `PieCanvas` a `PieCanvasController` and call `closeMenu()` on it.
 
 Use `PieMenu.onToggle` for one menu or `PieCanvas.onMenuToggle` for any menu on the canvas. Both callbacks receive a boolean that indicates whether the menu is open.
 
 ```dart
 PieCanvas(
-  onMenuToggle: (isOpen) => debugPrint('Canvas menu open: $isOpen'),
+  onMenuToggle: onCanvasToggle,
   child: PieMenu(
-    onToggle: (isOpen) => debugPrint('Menu open: $isOpen'),
+    onToggle: onMenuToggle,
     child: const Text('Press and hold'),
   ),
 )
