@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:pie_menu/src/pie_canvas_controller.dart';
 import 'package:pie_menu/src/pie_canvas_core.dart';
 import 'package:pie_menu/src/pie_menu.dart';
@@ -7,6 +7,9 @@ import 'package:pie_menu/src/pie_provider.dart';
 import 'package:pie_menu/src/pie_theme.dart';
 
 /// An ancestor widget that is required for any [PieMenu] to function.
+///
+/// If menu content requires a Material ancestor, wrap the canvas or that
+/// content in a Material widget.
 class PieCanvas extends StatefulWidget {
   const PieCanvas({
     super.key,

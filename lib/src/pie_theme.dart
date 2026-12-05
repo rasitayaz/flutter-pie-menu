@@ -1,5 +1,5 @@
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:pie_menu/src/pie_button.dart';
 import 'package:pie_menu/src/pie_button_theme.dart';
 import 'package:pie_menu/src/pie_canvas.dart';
@@ -35,12 +35,12 @@ class PieTheme {
     this.pointerColor,
     this.pointerDecoration,
     this.buttonTheme = const PieButtonTheme(
-      backgroundColor: Colors.blue,
-      iconColor: Colors.white,
+      backgroundColor: Color(0xFF2196F3),
+      iconColor: Color(0xFFFFFFFF),
     ),
     this.buttonThemeHovered = const PieButtonTheme(
-      backgroundColor: Colors.green,
-      iconColor: Colors.white,
+      backgroundColor: Color(0xFF4CAF50),
+      iconColor: Color(0xFFFFFFFF),
     ),
     this.iconSize,
     this.radius = 96,
@@ -169,7 +169,10 @@ class PieTheme {
   /// Can be used to display long tooltip texts in a single line.
   final bool tooltipUseFittedBox;
 
-  /// Duration of [PieButton] bounce animation.
+  /// Duration of the action buttons' bounce and entrance scaling.
+  ///
+  /// Set to [Duration.zero] to skip both effects. The menu and overlay
+  /// can still fade according to [fadeDuration].
   final Duration pieBounceDuration;
 
   /// Whether to bounce the [PieMenu] child on press.
@@ -247,8 +250,8 @@ class PieTheme {
   Color get effectiveOverlayColor {
     return overlayColor ??
         (brightness == Brightness.light
-            ? Colors.white.withValues(alpha: 0.8)
-            : Colors.black.withValues(alpha: 0.8));
+            ? const Color(0xFFFFFFFF).withValues(alpha: 0.8)
+            : const Color(0xFF000000).withValues(alpha: 0.8));
   }
 
   /// Returns the [PieTheme] defined in the closest [PieCanvas] instance

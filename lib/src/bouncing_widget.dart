@@ -2,8 +2,8 @@ import 'dart:math';
 import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
 import 'package:pie_menu/src/pie_theme.dart';
 
 /// This widget is highly inspired by [Bounce](https://pub.dev/packages/bounce)
@@ -51,11 +51,13 @@ class _BouncingWidgetState extends State<BouncingWidget> {
         if (lastSize == Size.zero) return sizeWrapper;
 
         final v = 0.5 / max(lastSize.width, lastSize.height);
-        final transform = Matrix4.identity()..setEntry(3, 2, v);
-
-        transform.scale(
-          lerpDouble(1, widget.theme.childBounceFactor, widget.animation.value),
-        );
+        final scale = lerpDouble(
+          1,
+          widget.theme.childBounceFactor,
+          widget.animation.value,
+        )!;
+        final transform = Matrix4.diagonal3Values(scale, scale, scale)
+          ..setEntry(3, 2, v * scale);
 
         final offset = widget.pressedOffset;
 

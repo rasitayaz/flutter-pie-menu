@@ -1,5 +1,8 @@
 # https://dart.dev/tools/linter-rules
 
+analyzer:
+  exclude:
+    - build/**
 include: package:flutter_lints/flutter.yaml
 
 linter:
