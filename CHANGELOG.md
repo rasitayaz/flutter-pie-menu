@@ -1,8 +1,15 @@
 ## 4.0.0
 
-* **Breaking:** `PieCanvas` no longer supplies a `Material` ancestor. If your menu content needs one, wrap `PieCanvas` or the relevant content in a transparent `Material`.
-* Fixed menu-specific bounce and fade durations being ignored after another menu opened on the same canvas.
-* Migrated web context-menu handling to `package:web` and replaced deprecated scale and opacity calls.
+* **Breaking change.** Removed the implicit `Material` wrapper from `PieCanvas`. If your menu child, actions, or tooltips require a `Material` ancestor, wrap the canvas or the relevant content in a transparent `Material`. [Migration example](README.md#material-content)
+* Fixed menu-specific animation durations on a shared canvas. Each menu now uses its own `pieBounceDuration` and `fadeDuration`, so you can disable bounce and fade independently. [#80](https://github.com/rasitayaz/flutter-pie-menu/issues/80)
+* Migrated web context-menu handling to `package:web` for JavaScript and WebAssembly builds.
+* Replaced deprecated matrix scaling and color opacity calls.
+
+### Example app
+
+* Migrated the example UI to `material_ui` and set its minimum Flutter version to 3.50.
+* Updated the iOS and macOS deployment targets to 15.0 and 12.0. Enabled Swift Package Manager on both platforms and removed CocoaPods integration from iOS.
+* Migrated Android to Gradle 9.5.0, Android Gradle Plugin 9.3.1, and built-in Kotlin.
 
 ## 3.8.3
 

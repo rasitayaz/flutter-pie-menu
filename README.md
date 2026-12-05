@@ -8,65 +8,72 @@
 [![github](https://img.shields.io/badge/github-rasitayaz-red)](https://github.com/rasitayaz)
 [![buy me a coffee](https://img.shields.io/badge/buy&nbsp;me&nbsp;a&nbsp;coffee-donate-gold)](https://buymeacoffee.com/rasitayaz)
 
-A Flutter package providing a highly customizable circular/radial context menu, similar to Pinterest's.
+A customizable radial context menu for Flutter, inspired by Pinterest's menu.
 
-[Click here to try Flutter Pie Menu online!](https://rasitayaz.github.io/flutter-pie-menu)
+[Try the live demo](https://rasitayaz.github.io/flutter-pie-menu)
 
-| ![](https://raw.githubusercontent.com/rasitayaz/flutter-pie-menu/showcase/preview/screenshot-1.jpg) | ![](https://raw.githubusercontent.com/rasitayaz/flutter-pie-menu/showcase/preview/example-1.gif) | ![](https://raw.githubusercontent.com/rasitayaz/flutter-pie-menu/showcase/preview/example-2.gif) |
+| ![Flutter Pie Menu screenshot](https://raw.githubusercontent.com/rasitayaz/flutter-pie-menu/showcase/preview/screenshot-1.jpg) | ![Animated pie menu example](https://raw.githubusercontent.com/rasitayaz/flutter-pie-menu/showcase/preview/example-1.gif) | ![Additional pie menu demo](https://raw.githubusercontent.com/rasitayaz/flutter-pie-menu/showcase/preview/example-2.gif) |
 | :-------------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------: |
 
 ## Table of Contents
 
-- [Flutter Pie Menu 🥧](#flutter-pie-menu-)
-  - [Table of Contents](#table-of-contents)
-  - [Usage](#usage)
-  - [Customization](#customization)
-    - [Button themes](#button-themes)
-    - [Custom button widgets](#custom-button-widgets)
-    - [Display angle of menu buttons](#display-angle-of-menu-buttons)
-    - [Specific menu position](#specific-menu-position)
-    - [Regular press, long press or right click to open the menu](#regular-press-long-press-or-right-click-to-open-the-menu)
-  - [Controllers and callbacks](#controllers-and-callbacks)
-  - [Contributing](#contributing)
-  - [Donation](#donation)
+- [Usage](#usage)
+  - [Material content](#material-content)
+- [Customization](#customization)
+  - [Button themes](#button-themes)
+  - [Custom button widgets](#custom-button-widgets)
+  - [Display angle of menu buttons](#display-angle-of-menu-buttons)
+  - [Specific menu position](#specific-menu-position)
+  - [Opening gestures](#opening-gestures)
+  - [Bounce and fade animations](#bounce-and-fade-animations)
+- [Controllers and callbacks](#controllers-and-callbacks)
+- [Contributing](#contributing)
+- [Donation](#donation)
 
 ## Usage
 
-Wrap the widget that should respond to gestures with the `PieMenu` widget, and provide the menu with a list of `PieAction`s to display as circular buttons.
+Add the package with `flutter pub add pie_menu`.
+
+Wrap the widget that responds to gestures in a `PieMenu`. Give it a list of `PieAction`s to display as circular buttons, and place it inside a `PieCanvas`.
 
 ```dart
-PieMenu(
-  onPressed: () => print('pressed'),
-  actions: [
-    PieAction(
-      tooltip: const Text('like'),
-      onSelect: () => print('liked'),
-      child: const Icon(Icons.favorite), // Can be any widget
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:pie_menu/pie_menu.dart';
+
+Widget buildMenu({required VoidCallback onTap, required VoidCallback onLike}) {
+  return PieCanvas(
+    child: Center(
+      child: PieMenu(
+        onPressed: onTap,
+        actions: [
+          PieAction(
+            tooltip: const Text('Like'),
+            semanticsLabel: 'Like',
+            onSelect: onLike,
+            child: const Text('♥'),
+          ),
+        ],
+        child: const Text('Press and hold'),
+      ),
     ),
-  ],
-  child: ChildWidget(),
-),
+  );
+}
 ```
 
-> 💡 Note that `PieMenu` must be a descendant of a `PieCanvas` widget.
-
-Wrap your page, or any other desired widget for drawing the menu and the background overlay, with the `PieCanvas` widget.
-
-For instance, if you want the menu to be displayed at the forefront, wrap your `Scaffold` with a `PieCanvas` as follows:
+`PieCanvas` defines where the menu and overlay are drawn. To draw them over the whole page, wrap your `Scaffold` in a `PieCanvas`.
 
 ```dart
 PieCanvas(
-  child: Scaffold(
-    body: YourScaffoldBody(
-      ...
-        PieMenu(),
-      ...
-    ),
-  ),
-),
+  child: Scaffold(body: YourScaffoldBody()),
+)
 ```
 
-If a menu child, action, or tooltip uses a widget that requires a `Material` ancestor, such as `InkWell`, wrap the canvas or that content in a transparent `Material`. When the canvas wraps a `Scaffold`, put the `Material` outside the canvas so it also covers the menu overlay.
+Use `onPressed` to handle regular taps on the menu child. Set `semanticsLabel` on actions to make them available when Flutter's accessible navigation is enabled.
+
+### Material content
+
+If a menu child, action, or tooltip uses a widget that requires a `Material` ancestor, such as `InkWell`, supply a transparent `Material` around the canvas or the relevant content. When `PieCanvas` wraps a `Scaffold`, place the `Material` outside the canvas so it also covers the menu overlay.
 
 ```dart
 Material(
@@ -74,163 +81,176 @@ Material(
   child: PieCanvas(
     child: Scaffold(body: YourScaffoldBody()),
   ),
-),
+)
 ```
-
-> 💡 You can use the `onPressed` callback defined in `PieMenu` to handle tap events without needing an extra widget like `GestureDetector`.
 
 ## Customization
 
-You can customize the appearance and behavior of menus using `PieTheme`.
-
-Using the `theme` attribute of the `PieCanvas` widget, you can specify a theme for all descendant `PieMenu` widgets.
+Set `PieCanvas.theme` to give its menus a shared `PieTheme`. Set `PieMenu.theme` to override it for an individual menu.
 
 ```dart
 PieCanvas(
-  theme: PieTheme(),
-  ...
-    PieMenu(), // Uses the canvas theme
-  ...
-    PieMenu(), // Uses the canvas theme
-  ...
-),
-```
-
-If you want to specify menu-specific themes, you can use the `theme` attribute of the `PieMenu` widget.
-
-```dart
-PieMenu(
-  theme: PieTheme(), // Overrides the canvas theme
-),
-```
-
-It is also possible to copy the canvas theme with additional parameters, but ensure you are accessing it with the correct `context`.
-
-```dart
-PieMenu(
-  theme: PieTheme.of(context).copyWith(
-    ...
+  theme: const PieTheme(radius: 100),
+  child: Column(
+    children: [
+      const PieMenu(child: Text('Canvas theme')),
+      const PieMenu(
+        theme: PieTheme(radius: 70),
+        child: Text('Menu theme'),
+      ),
+    ],
   ),
-),
+)
+```
+
+To change just a few settings, call `PieTheme.of(context).copyWith(...)` using a context below the canvas, such as the one provided by `Builder`.
+
+```dart
+Builder(
+  builder: (context) => PieMenu(
+    theme: PieTheme.of(context).copyWith(radius: 70),
+    child: const Text('Smaller menu'),
+  ),
+)
 ```
 
 ### Button themes
 
-Button background and icon colors are defined by the theme's `buttonTheme` and `buttonThemeHovered` properties. You can create custom `PieButtonTheme` instances for your canvas and menu themes.
+Use `buttonTheme` and `buttonThemeHovered` to set the button background and icon colors for each state.
 
 ```dart
-PieTheme(
-  buttonTheme: PieButtonTheme(),
-  buttonThemeHovered: PieButtonTheme(),
-),
+const PieTheme(
+  buttonTheme: PieButtonTheme(
+    backgroundColor: Color(0xFF2196F3),
+    iconColor: Color(0xFFFFFFFF),
+  ),
+  buttonThemeHovered: PieButtonTheme(
+    backgroundColor: Color(0xFF4CAF50),
+    iconColor: Color(0xFFFFFFFF),
+  ),
+)
 ```
 
-You can also style the buttons using the `decoration` property of `PieButtonTheme`.
+Set `decoration` on a `PieButtonTheme` to control the button's shape, border, or background. The decoration supplies the background when present.
 
 ```dart
-PieButtonTheme(
-  decoration: BoxDecoration(),
-),
+const PieButtonTheme(
+  backgroundColor: null,
+  iconColor: Color(0xFFFFFFFF),
+  decoration: BoxDecoration(
+    color: Color(0xFF2196F3),
+    shape: BoxShape.circle,
+  ),
+)
 ```
 
 ### Custom button widgets
 
-If you wish to use custom widgets inside buttons instead of just icons, use `PieAction.builder()`. Its `builder` provides the hover state as a parameter.
+Use `PieAction.builder` to build an action button's content based on whether it is hovered.
 
 ```dart
 PieAction.builder(
-  tooltip: const Text('like'),
-  onSelect: () => print('liked'),
+  tooltip: const Text('Like'),
+  onSelect: onLike,
   builder: (hovered) {
     return Text(
       '<3',
       style: TextStyle(
-        color: hovered ? Colors.green : Colors.red,
+        color: hovered ? const Color(0xFF4CAF50) : const Color(0xFFF44336),
       ),
     );
   },
-),
+)
 ```
 
 ### Display angle of menu buttons
 
-### Display angle of menu buttons
-
-To disable dynamic angle calculation and have the menu appear at a fixed angle, set the `customAngle` and `customAngleAnchor` attributes of `PieTheme`.
+Set `customAngle` and `customAngleAnchor` to place the menu buttons at a fixed angle.
 
 ```dart
 PieTheme(
   customAngle: 90, // In degrees
   customAngleAnchor: PieAnchor.center, // start, center, end
-),
+)
 ```
 
 You can also use `customAngleDiff` or `spacing` to adjust the angle between buttons, and `angleOffset` to rotate the menu.
 
 ### Specific menu position
 
-Use the `menuAlignment` attribute of `PieTheme` to make the menu appear at a specific position regardless of the press location. Combine it with `menuDisplacement` to fine-tune the position.
+Set `menuAlignment` to anchor the menu to its child regardless of where the user presses. Use `menuDisplacement` to offset that position.
 
 ```dart
 PieTheme(
   menuAlignment: Alignment.center,
-  menuDisplacement: Offset(0, 0),
-),
+  menuDisplacement: Offset(0, -12),
+)
 ```
 
-### Regular press, long press or right click to open the menu
+<a id="regular-press-long-press-or-right-click-to-open-the-menu"></a>
 
-Use the `regularPressShowsMenu`, `longPressShowsMenu`, and `longPressDuration` attributes of `PieTheme` to customize the menu opening behavior.
+### Opening gestures
+
+Use `regularPressShowsMenu` to open the menu on a tap. Use `longPressShowsMenu` and `longPressDuration` to configure long presses.
 
 ```dart
 PieTheme(
   regularPressShowsMenu: true,
   longPressShowsMenu: true,
   longPressDuration: const Duration(milliseconds: 500),
-),
+)
 ```
 
-Use the `rightClickShowsMenu` and `leftClickShowsMenu` attributes of `PieTheme` to customize mouse button behavior.
+Use `rightClickShowsMenu` and `leftClickShowsMenu` to control which mouse buttons can open the menu.
 
 ```dart
 PieTheme(
   rightClickShowsMenu: true,
   leftClickShowsMenu: false,
-),
+)
+```
+
+### Bounce and fade animations
+
+Set `pieBounceDuration` to `Duration.zero` to skip the action buttons' bounce and entrance scaling. `fadeDuration` controls the menu and overlay fade independently. Set both durations to `Duration.zero` for an instant opening. To skip the child widget's bounce on press, set `childBounceEnabled` to `false`.
+
+```dart
+const PieTheme(
+  pieBounceDuration: Duration.zero,
+  fadeDuration: Duration(milliseconds: 250),
+)
 ```
 
 ## Controllers and callbacks
 
-To open, close, or toggle a menu programmatically, assign a `PieMenuController` to it.
+Pass a `PieMenuController` to a `PieMenu` to call `openMenu`, `closeMenu`, or `toggleMenu`. Create it in your widget's `State` and dispose of it with that state.
 
 ```dart
-// Create a controller inside a stateful widget.
-final _pieMenuController = PieMenuController();
+final _menuController = PieMenuController();
 
-// Assign the controller to a PieMenu.
-PieMenu(
-  controller: _pieMenuController,
-  ...
-),
+void _openMenu() {
+  _menuController.openMenu(menuAlignment: Alignment.center);
+}
 
-// Control the menu using the controller.
-_pieMenuController.open(
-  menuAlignment: Alignment.center,
-);
+@override
+void dispose() {
+  _menuController.dispose();
+  super.dispose();
+}
 ```
 
-If you need to perform actions when the menu is toggled, use the `onToggle` callback of `PieMenu` or the `onMenuToggle` callback of `PieCanvas`.
+Pass `_menuController` as the menu's `controller`. To close whichever menu is open on a canvas, give `PieCanvas` a `PieCanvasController` and call `closeMenu()` on it.
+
+Use `PieMenu.onToggle` for one menu or `PieCanvas.onMenuToggle` for any menu on the canvas. Both callbacks receive a boolean that indicates whether the menu is open.
 
 ```dart
-PieMenu(
-  onToggle: (menuOpen) => print('Menu ${menuOpen ? 'opened' : 'closed'}'),
-  ...
-),
-
 PieCanvas(
-  onMenuToggle: (menuOpen) => print('A menu ${menuOpen ? 'opened' : 'closed'}'),
-  ...
-),
+  onMenuToggle: (isOpen) => debugPrint('Canvas menu open: $isOpen'),
+  child: PieMenu(
+    onToggle: (isOpen) => debugPrint('Menu open: $isOpen'),
+    child: const Text('Press and hold'),
+  ),
+)
 ```
 
 ## Contributing
