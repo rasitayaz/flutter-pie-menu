@@ -1,7 +1,7 @@
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pie_menu/pie_menu.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
@@ -65,39 +65,45 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    return PieCanvas(
-      theme: const PieTheme(
-        rightClickShowsMenu: true,
-        tooltipTextStyle: TextStyle(fontSize: 32, fontWeight: FontWeight.w600),
-      ),
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text(
-            'Flutter Pie Menu 🥧',
-            style: TextStyle(fontWeight: FontWeight.w600),
+    return Material(
+      type: MaterialType.transparency,
+      child: PieCanvas(
+        theme: const PieTheme(
+          rightClickShowsMenu: true,
+          tooltipTextStyle: TextStyle(
+            fontSize: 32,
+            fontWeight: FontWeight.w600,
           ),
         ),
-        body: IndexedStack(
-          index: _navigationIndex,
-          children: const [StylingPage(), ListViewPage(), AboutPage()],
-        ),
-        bottomNavigationBar: BottomNavigationBar(
-          currentIndex: _navigationIndex,
-          onTap: (index) => setState(() => _navigationIndex = index),
-          items: const [
-            BottomNavigationBarItem(
-              icon: FaIcon(FontAwesomeIcons.palette),
-              label: 'Styling',
+        child: Scaffold(
+          appBar: AppBar(
+            title: const Text(
+              'Flutter Pie Menu 🥧',
+              style: TextStyle(fontWeight: FontWeight.w600),
             ),
-            BottomNavigationBarItem(
-              icon: FaIcon(FontAwesomeIcons.list),
-              label: 'ListView',
-            ),
-            BottomNavigationBarItem(
-              icon: FaIcon(FontAwesomeIcons.circleInfo),
-              label: 'About',
-            ),
-          ],
+          ),
+          body: IndexedStack(
+            index: _navigationIndex,
+            children: const [StylingPage(), ListViewPage(), AboutPage()],
+          ),
+          bottomNavigationBar: BottomNavigationBar(
+            currentIndex: _navigationIndex,
+            onTap: (index) => setState(() => _navigationIndex = index),
+            items: const [
+              BottomNavigationBarItem(
+                icon: FaIcon(FontAwesomeIcons.palette),
+                label: 'Styling',
+              ),
+              BottomNavigationBarItem(
+                icon: FaIcon(FontAwesomeIcons.list),
+                label: 'ListView',
+              ),
+              BottomNavigationBarItem(
+                icon: FaIcon(FontAwesomeIcons.circleInfo),
+                label: 'About',
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -197,9 +203,8 @@ class StylingPage extends StatelessWidget {
                               ),
                               PieAction.builder(
                                 tooltip: const Text('this?!'),
-                                onSelect:
-                                    () =>
-                                        context.showSnackBar('Pretty cool :)'),
+                                onSelect: () =>
+                                    context.showSnackBar('Pretty cool :)'),
                                 builder: (hovered) {
                                   return _buildTextButton('4', hovered);
                                 },

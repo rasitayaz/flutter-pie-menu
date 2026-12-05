@@ -66,6 +66,17 @@ PieCanvas(
 ),
 ```
 
+If a menu child, action, or tooltip uses a widget that requires a `Material` ancestor, such as `InkWell`, wrap the canvas or that content in a transparent `Material`. When the canvas wraps a `Scaffold`, put the `Material` outside the canvas so it also covers the menu overlay.
+
+```dart
+Material(
+  type: MaterialType.transparency,
+  child: PieCanvas(
+    child: Scaffold(body: YourScaffoldBody()),
+  ),
+),
+```
+
 > 💡 You can use the `onPressed` callback defined in `PieMenu` to handle tap events without needing an extra widget like `GestureDetector`.
 
 ## Customization

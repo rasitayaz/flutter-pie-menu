@@ -2,8 +2,8 @@ import 'dart:math';
 import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
 import 'package:pie_menu/src/pie_theme.dart';
 
 /// This widget is highly inspired by [Bounce](https://pub.dev/packages/bounce)

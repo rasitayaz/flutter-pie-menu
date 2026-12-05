@@ -1,3 +1,4 @@
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pie_menu/pie_menu.dart';
@@ -6,14 +7,21 @@ import 'package:pie_menu/src/pie_provider.dart';
 
 void main() {
   group(PieCanvas, () {
-    testWidgets('builds PieProvider and PieCanvasCore', (tester) async {
+    testWidgets('builds without a Material ancestor', (tester) async {
       await tester.pumpWidget(
-        MaterialApp(home: PieCanvas(child: const Text('Canvas Child'))),
+        const MediaQuery(
+          data: MediaQueryData(),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: PieCanvas(child: Text('Canvas Child')),
+          ),
+        ),
       );
 
       expect(find.text('Canvas Child'), findsOneWidget);
       expect(find.byType(PieProvider), findsOneWidget);
       expect(find.byType(PieCanvasCore), findsOneWidget);
+      expect(find.byType(Material), findsNothing);
     });
 
     testWidgets(

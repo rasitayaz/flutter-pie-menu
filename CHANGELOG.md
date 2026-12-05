@@ -1,3 +1,9 @@
+## 4.0.0
+
+* **Breaking:** `PieCanvas` no longer supplies a `Material` ancestor. If your menu content needs one, wrap `PieCanvas` or the relevant content in a transparent `Material`.
+* Fixed menu-specific bounce and fade durations being ignored after another menu opened on the same canvas.
+* Migrated web context-menu handling to `package:web` and replaced deprecated scale and opacity calls.
+
 ## 3.8.3
 
 * Fixed a crash caused by a null check operator on a null value when pointer events were handled after the canvas was disposed.
