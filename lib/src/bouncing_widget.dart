@@ -51,11 +51,13 @@ class _BouncingWidgetState extends State<BouncingWidget> {
         if (lastSize == Size.zero) return sizeWrapper;
 
         final v = 0.5 / max(lastSize.width, lastSize.height);
-        final transform = Matrix4.identity()..setEntry(3, 2, v);
-
-        transform.scale(
-          lerpDouble(1, widget.theme.childBounceFactor, widget.animation.value),
-        );
+        final scale = lerpDouble(
+          1,
+          widget.theme.childBounceFactor,
+          widget.animation.value,
+        )!;
+        final transform = Matrix4.diagonal3Values(scale, scale, scale)
+          ..setEntry(3, 2, v * scale);
 
         final offset = widget.pressedOffset;
 
