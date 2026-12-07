@@ -1,3 +1,8 @@
+## 4.0.1
+
+* Fixed the menu child copy staying in place while the menu fades out when the menu moves, for example during a page transition started by an action. The copy now follows the menu through a `LayerLink`, so it stays on the menu without per-frame rebuilds.
+* Removed the scroll listener that rebuilt the canvas to track the menu while scrolling.
+
 ## 4.0.0
 
 * **Breaking change.** Removed the implicit `Material` wrapper from `PieCanvas`. If your menu child, actions, or tooltips require a `Material` ancestor, wrap the canvas or the relevant content in a transparent `Material`. [Migration example](README.md#material-content)
