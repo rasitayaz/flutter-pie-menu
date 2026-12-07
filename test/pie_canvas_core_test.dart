@@ -114,6 +114,64 @@ void main() {
       },
     );
 
+    testWidgets('keeps the open child the size of its menu', (tester) async {
+      final controller = PieMenuController();
+      final height = ValueNotifier<double>(120);
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => PieCanvas(child: child!),
+          home: Scaffold(
+            body: Center(
+              child: PieMenu(
+                controller: controller,
+                actions: [
+                  PieAction(
+                    tooltip: const Text('Action'),
+                    onSelect: () {},
+                    child: const Icon(Icons.add),
+                  ),
+                ],
+                child: ValueListenableBuilder(
+                  valueListenable: height,
+                  builder: (context, value, _) => SizedBox(
+                    width: 80,
+                    height: value,
+                    child: const Text('Header'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      controller.openMenu();
+      await tester.pumpAndSettle();
+      final copy = find.text('Header').last;
+      expect(
+        tester
+            .getSize(
+              find.ancestor(of: copy, matching: find.byType(SizedBox)).first,
+            )
+            .height,
+        120,
+      );
+
+      height.value = 90;
+      await tester.pump();
+      await tester.pump();
+      final menu = find.text('Header').first;
+      expect(tester.getTopLeft(copy), tester.getTopLeft(menu));
+      expect(
+        tester
+            .getSize(
+              find.ancestor(of: copy, matching: find.byType(SizedBox)).first,
+            )
+            .height,
+        90,
+      );
+    });
+
     testWidgets('updates custom theme correctly', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
