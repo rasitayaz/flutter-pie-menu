@@ -1,5 +1,7 @@
 import 'package:flutter/gestures.dart';
 // ignore: deprecated_member_use
+import 'package:flutter/cupertino.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pie_menu/pie_menu.dart';
@@ -64,6 +66,53 @@ void main() {
       await rightClickGesture.up();
       await rightClickGesture.removePointer();
     });
+
+    testWidgets(
+      'keeps the closing child on its menu during a page transition',
+      (tester) async {
+        final navigator = GlobalKey<NavigatorState>();
+        final controller = PieMenuController();
+        await tester.pumpWidget(
+          MaterialApp(
+            navigatorKey: navigator,
+            builder: (context, child) => PieCanvas(child: child!),
+            home: Scaffold(
+              body: Center(
+                child: PieMenu(
+                  controller: controller,
+                  actions: [
+                    PieAction(
+                      tooltip: const Text('Action'),
+                      onSelect: () {},
+                      child: const Icon(Icons.add),
+                    ),
+                  ],
+                  child: const Text('Menu child'),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        controller.openMenu();
+        await tester.pumpAndSettle();
+        expect(find.text('Menu child'), findsNWidgets(2));
+        final openLeft = tester.getTopLeft(find.text('Menu child').last).dx;
+
+        controller.closeMenu();
+        navigator.currentState!.push(
+          CupertinoPageRoute<void>(builder: (_) => const Scaffold()),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 120));
+
+        final children = find.text('Menu child', skipOffstage: false);
+        final menuLeft = tester.getTopLeft(children.first).dx;
+        final overlayLeft = tester.getTopLeft(children.last).dx;
+        expect(menuLeft, isNot(closeTo(openLeft, 1)));
+        expect(overlayLeft, closeTo(menuLeft, 1));
+      },
+    );
 
     testWidgets('updates custom theme correctly', (tester) async {
       await tester.pumpWidget(
