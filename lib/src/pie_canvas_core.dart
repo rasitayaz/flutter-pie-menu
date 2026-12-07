@@ -112,6 +112,13 @@ class PieCanvasCoreState extends State<PieCanvasCore>
   /// there when the menu moves, such as during a page transition.
   LayerLink? _menuLayerLink;
 
+  /// Size of the current menu as last laid out, which can change while the
+  /// menu is shown, such as a header stretching back after an overscroll.
+  Size? _menuSize;
+
+  /// Whether [_followMenuSize] is waiting for the next frame.
+  var _followingMenuSize = false;
+
   /// Child widget of the current menu.
   Widget? _menuChild;
 
@@ -275,8 +282,25 @@ class PieCanvasCoreState extends State<PieCanvasCore>
     }
   }
 
+  void _followMenuSize() {
+    if (_followingMenuSize) return;
+    _followingMenuSize = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _followingMenuSize = false;
+      if (!mounted || (!_state.menuOpen && _fadeController.value == 0)) return;
+      final menuBox = _menuRenderBox;
+      if (menuBox != null && menuBox.attached && menuBox.hasSize) {
+        if (menuBox.size != _menuSize) {
+          setState(() => _menuSize = Size.copy(menuBox.size));
+        }
+      }
+      _followMenuSize();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_state.menuOpen || _fadeController.value > 0) _followMenuSize();
     if (_state.menuOpen) {
       final canvasBox = _canvasRenderBox;
       _canvasOffset = canvasBox != null && canvasBox.attached
@@ -286,6 +310,7 @@ class PieCanvasCoreState extends State<PieCanvasCore>
 
     final menuRenderBox = _menuRenderBox;
     final menuLayerLink = _menuLayerLink;
+    final menuSize = _menuSize;
     final hoveredAction = _state.hoveredAction;
     if (hoveredAction != null) {
       _tooltip = _actions[hoveredAction].tooltip;
@@ -337,7 +362,8 @@ class PieCanvasCoreState extends State<PieCanvasCore>
                       //* overlay start *//
                       if (menuRenderBox != null &&
                           menuRenderBox.attached &&
-                          menuLayerLink != null)
+                          menuLayerLink != null &&
+                          menuSize != null)
                         ...() {
                           switch (_theme.overlayStyle) {
                             case PieOverlayStyle.around:
@@ -349,10 +375,10 @@ class PieCanvasCoreState extends State<PieCanvasCore>
                                     link: menuLayerLink,
                                     showWhenUnlinked: false,
                                     child: CustomPaint(
-                                      size: Size.copy(menuRenderBox.size),
+                                      size: menuSize,
                                       painter: OverlayPainter(
                                         color: _theme.effectiveOverlayColor,
-                                        menuSize: menuRenderBox.size,
+                                        menuSize: menuSize,
                                         canvasSize: _canvasSize,
                                       ),
                                     ),
@@ -383,7 +409,7 @@ class PieCanvasCoreState extends State<PieCanvasCore>
                                       duration: _theme.hoverDuration,
                                       curve: Curves.ease,
                                       child: SizedBox.fromSize(
-                                        size: menuRenderBox.size,
+                                        size: menuSize,
                                         child:
                                             _theme.childBounceEnabled &&
                                                 bounceAnimation != null
@@ -614,6 +640,7 @@ class PieCanvasCoreState extends State<PieCanvasCore>
 
         _menuRenderBox = renderBox;
         _menuLayerLink = layerLink;
+        _menuSize = renderBox.hasSize ? Size.copy(renderBox.size) : null;
         _menuChild = child;
         _childBounceAnimation = bounceAnimation;
         _onMenuToggle = onMenuToggle;
