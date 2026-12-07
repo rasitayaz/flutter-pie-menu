@@ -1,3 +1,7 @@
+## 4.0.2
+
+* Fixed the menu child copy keeping its old size when the menu child resizes while the menu is shown, for example a header that stretches back after an overscroll.
+
 ## 4.0.1
 
 * Fixed the menu child copy staying in place while the menu fades out when the menu moves, for example during a page transition started by an action. The copy now follows the menu through a `LayerLink`, so it stays on the menu without per-frame rebuilds.
