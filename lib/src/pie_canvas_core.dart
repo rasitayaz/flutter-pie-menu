@@ -108,6 +108,10 @@ class PieCanvasCoreState extends State<PieCanvasCore>
   /// RenderBox of the current menu.
   RenderBox? _menuRenderBox;
 
+  /// Places the overlay copy of the child on the current menu, which keeps it
+  /// there when the menu moves, such as during a page transition.
+  LayerLink? _menuLayerLink;
+
   /// Child widget of the current menu.
   Widget? _menuChild;
 
@@ -125,9 +129,6 @@ class PieCanvasCoreState extends State<PieCanvasCore>
 
   /// Offset of the canvas relative to the screen.
   var _canvasOffset = Offset.zero;
-
-  /// Offset of the menu relative to the screen.
-  var _menuOffset = Offset.zero;
 
   /// RenderBox of the canvas.
   RenderBox? get _canvasRenderBox {
@@ -281,14 +282,10 @@ class PieCanvasCoreState extends State<PieCanvasCore>
       _canvasOffset = canvasBox != null && canvasBox.attached
           ? canvasBox.localToGlobal(Offset.zero)
           : Offset.zero;
-
-      final menuBox = _menuRenderBox;
-      _menuOffset = menuBox != null && menuBox.attached
-          ? menuBox.localToGlobal(Offset.zero)
-          : Offset.zero;
     }
 
     final menuRenderBox = _menuRenderBox;
+    final menuLayerLink = _menuLayerLink;
     final hoveredAction = _state.hoveredAction;
     if (hoveredAction != null) {
       _tooltip = _actions[hoveredAction].tooltip;
@@ -310,79 +307,73 @@ class PieCanvasCoreState extends State<PieCanvasCore>
         behavior: HitTestBehavior.translucent,
         onVerticalDragUpdate: absorbGestures ? (_) {} : null,
         onHorizontalDragUpdate: absorbGestures ? (_) {} : null,
-        child: NotificationListener<ScrollUpdateNotification>(
-          onNotification: (notification) {
-            if (_state.menuOpen) {
-              final menuBox = _menuRenderBox;
-              setState(() {
-                _menuOffset = menuBox != null && menuBox.attached
-                    ? menuBox.localToGlobal(Offset.zero)
-                    : Offset.zero;
-              });
-            }
-            return false;
-          },
-          child: MouseRegion(
-            cursor: hoveredAction != null
-                ? SystemMouseCursors.click
-                : SystemMouseCursors.basic,
-            child: Stack(
-              children: [
-                Listener(
-                  behavior: HitTestBehavior.translucent,
-                  onPointerDown: (event) => _pointerDown(event.position),
-                  onPointerMove: (event) => _pointerMove(event.position),
-                  onPointerHover: _state.menuOpen
-                      ? (event) => _pointerMove(event.position)
-                      : null,
-                  onPointerUp: (event) => _pointerUp(event.position),
-                  child: IgnorePointer(
-                    ignoring: _state.menuOpen,
-                    child: widget.child,
-                  ),
+        child: MouseRegion(
+          cursor: hoveredAction != null
+              ? SystemMouseCursors.click
+              : SystemMouseCursors.basic,
+          child: Stack(
+            children: [
+              Listener(
+                behavior: HitTestBehavior.translucent,
+                onPointerDown: (event) => _pointerDown(event.position),
+                onPointerMove: (event) => _pointerMove(event.position),
+                onPointerHover: _state.menuOpen
+                    ? (event) => _pointerMove(event.position)
+                    : null,
+                onPointerUp: (event) => _pointerUp(event.position),
+                child: IgnorePointer(
+                  ignoring: _state.menuOpen,
+                  child: widget.child,
                 ),
-                IgnorePointer(
-                  child: AnimatedBuilder(
-                    animation: _fadeAnimation,
-                    builder: (context, child) {
-                      return Opacity(
-                        opacity: _fadeAnimation.value,
-                        child: child,
-                      );
-                    },
-                    child: Stack(
-                      children: [
-                        //* overlay start *//
-                        if (menuRenderBox != null && menuRenderBox.attached)
-                          ...() {
-                            switch (_theme.overlayStyle) {
-                              case PieOverlayStyle.around:
-                                return [
-                                  Positioned.fill(
+              ),
+              IgnorePointer(
+                child: AnimatedBuilder(
+                  animation: _fadeAnimation,
+                  builder: (context, child) {
+                    return Opacity(opacity: _fadeAnimation.value, child: child);
+                  },
+                  child: Stack(
+                    children: [
+                      //* overlay start *//
+                      if (menuRenderBox != null &&
+                          menuRenderBox.attached &&
+                          menuLayerLink != null)
+                        ...() {
+                          switch (_theme.overlayStyle) {
+                            case PieOverlayStyle.around:
+                              return [
+                                Positioned(
+                                  left: 0,
+                                  top: 0,
+                                  child: CompositedTransformFollower(
+                                    link: menuLayerLink,
+                                    showWhenUnlinked: false,
                                     child: CustomPaint(
+                                      size: Size.copy(menuRenderBox.size),
                                       painter: OverlayPainter(
                                         color: _theme.effectiveOverlayColor,
-                                        menuOffset: Offset(
-                                          _menuOffset.dx - cx,
-                                          _menuOffset.dy - cy,
-                                        ),
                                         menuSize: menuRenderBox.size,
+                                        canvasSize: _canvasSize,
                                       ),
                                     ),
                                   ),
-                                ];
-                              case PieOverlayStyle.behind:
-                                final bounceAnimation = _childBounceAnimation;
+                                ),
+                              ];
+                            case PieOverlayStyle.behind:
+                              final bounceAnimation = _childBounceAnimation;
 
-                                return [
-                                  Positioned.fill(
-                                    child: ColoredBox(
-                                      color: _theme.effectiveOverlayColor,
-                                    ),
+                              return [
+                                Positioned.fill(
+                                  child: ColoredBox(
+                                    color: _theme.effectiveOverlayColor,
                                   ),
-                                  Positioned(
-                                    left: _menuOffset.dx - cx,
-                                    top: _menuOffset.dy - cy,
+                                ),
+                                Positioned(
+                                  left: 0,
+                                  top: 0,
+                                  child: CompositedTransformFollower(
+                                    link: menuLayerLink,
+                                    showWhenUnlinked: false,
                                     child: AnimatedOpacity(
                                       opacity:
                                           _state.menuOpen &&
@@ -409,143 +400,142 @@ class PieCanvasCoreState extends State<PieCanvasCore>
                                       ),
                                     ),
                                   ),
-                                ];
-                            }
-                          }(),
-                        //* overlay end *//
-
-                        //* tooltip start *//
-                        () {
-                          final tooltipAlignment =
-                              _theme.tooltipCanvasAlignment;
-
-                          Widget child = AnimatedOpacity(
-                            opacity: hoveredAction != null ? 1 : 0,
-                            duration: _theme.hoverDuration,
-                            curve: Curves.ease,
-                            child: Padding(
-                              padding: _theme.tooltipPadding,
-                              child: DefaultTextStyle.merge(
-                                textAlign:
-                                    _theme.tooltipTextAlign ??
-                                    (px < cw / 2
-                                        ? TextAlign.right
-                                        : TextAlign.left),
-                                style:
-                                    TextStyle(
-                                          fontSize: 32,
-                                          fontWeight: FontWeight.bold,
-                                          color:
-                                              _theme.brightness ==
-                                                  Brightness.light
-                                              ? const Color(0xFF000000)
-                                              : const Color(0xFFFFFFFF),
-                                        )
-                                        .merge(widget.theme.tooltipTextStyle)
-                                        .merge(_theme.tooltipTextStyle),
-                                child: _tooltip ?? const SizedBox(),
-                              ),
-                            ),
-                          );
-
-                          if (_theme.tooltipUseFittedBox) {
-                            child = FittedBox(child: child);
-                          }
-
-                          if (tooltipAlignment != null) {
-                            return Align(
-                              alignment: tooltipAlignment,
-                              child: child,
-                            );
-                          } else {
-                            final offsets = [
-                              _pointerOffset,
-                              for (var i = 0; i < _actions.length; i++)
-                                _getActionOffset(i),
-                            ];
-
-                            double? getTopDistance() {
-                              if (py >= ch / 2) return null;
-
-                              final dyMax = offsets
-                                  .map((o) => o.dy)
-                                  .reduce((dy1, dy2) => max(dy1, dy2));
-
-                              return dyMax - cy + _theme.buttonSize / 2;
-                            }
-
-                            double? getBottomDistance() {
-                              if (py < ch / 2) return null;
-
-                              final dyMin = offsets
-                                  .map((o) => o.dy)
-                                  .reduce((dy1, dy2) => min(dy1, dy2));
-
-                              return ch - dyMin + cy + _theme.buttonSize / 2;
-                            }
-
-                            return Positioned(
-                              top: getTopDistance(),
-                              bottom: getBottomDistance(),
-                              left: 0,
-                              right: 0,
-                              child: Align(
-                                alignment: px < cw / 2
-                                    ? Alignment.centerRight
-                                    : Alignment.centerLeft,
-                                child: child,
-                              ),
-                            );
+                                ),
+                              ];
                           }
                         }(),
-                        //* tooltip end *//
+                      //* overlay end *//
 
-                        //* action buttons start *//
-                        Flow(
-                          delegate: PieDelegate(
-                            bounceAnimation: _buttonBounceAnimation,
-                            pointerOffset: _pointerOffset,
-                            canvasOffset: _canvasOffset,
-                            baseAngle: _baseAngle,
-                            angleDiff: _angleDiff,
-                            theme: _theme,
-                          ),
-                          children: [
-                            DecoratedBox(
-                              decoration:
-                                  _theme.pointerDecoration ??
-                                  BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color:
-                                          _theme.pointerColor ??
-                                          (_theme.brightness == Brightness.light
-                                              ? const Color(
-                                                  0xFF000000,
-                                                ).withValues(alpha: 0.35)
-                                              : const Color(
-                                                  0xFFFFFFFF,
-                                                ).withValues(alpha: 0.5)),
-                                      width: 4,
-                                    ),
-                                  ),
+                      //* tooltip start *//
+                      () {
+                        final tooltipAlignment = _theme.tooltipCanvasAlignment;
+
+                        Widget child = AnimatedOpacity(
+                          opacity: hoveredAction != null ? 1 : 0,
+                          duration: _theme.hoverDuration,
+                          curve: Curves.ease,
+                          child: Padding(
+                            padding: _theme.tooltipPadding,
+                            child: DefaultTextStyle.merge(
+                              textAlign:
+                                  _theme.tooltipTextAlign ??
+                                  (px < cw / 2
+                                      ? TextAlign.right
+                                      : TextAlign.left),
+                              style:
+                                  TextStyle(
+                                        fontSize: 32,
+                                        fontWeight: FontWeight.bold,
+                                        color:
+                                            _theme.brightness ==
+                                                Brightness.light
+                                            ? const Color(0xFF000000)
+                                            : const Color(0xFFFFFFFF),
+                                      )
+                                      .merge(widget.theme.tooltipTextStyle)
+                                      .merge(_theme.tooltipTextStyle),
+                              child: _tooltip ?? const SizedBox(),
                             ),
-                            for (int i = 0; i < _actions.length; i++)
-                              PieButton(
-                                theme: _theme,
-                                action: _actions[i],
-                                angle: _getActionAngle(i),
-                                hovered: i == hoveredAction,
-                              ),
-                          ],
+                          ),
+                        );
+
+                        if (_theme.tooltipUseFittedBox) {
+                          child = FittedBox(child: child);
+                        }
+
+                        if (tooltipAlignment != null) {
+                          return Align(
+                            alignment: tooltipAlignment,
+                            child: child,
+                          );
+                        } else {
+                          final offsets = [
+                            _pointerOffset,
+                            for (var i = 0; i < _actions.length; i++)
+                              _getActionOffset(i),
+                          ];
+
+                          double? getTopDistance() {
+                            if (py >= ch / 2) return null;
+
+                            final dyMax = offsets
+                                .map((o) => o.dy)
+                                .reduce((dy1, dy2) => max(dy1, dy2));
+
+                            return dyMax - cy + _theme.buttonSize / 2;
+                          }
+
+                          double? getBottomDistance() {
+                            if (py < ch / 2) return null;
+
+                            final dyMin = offsets
+                                .map((o) => o.dy)
+                                .reduce((dy1, dy2) => min(dy1, dy2));
+
+                            return ch - dyMin + cy + _theme.buttonSize / 2;
+                          }
+
+                          return Positioned(
+                            top: getTopDistance(),
+                            bottom: getBottomDistance(),
+                            left: 0,
+                            right: 0,
+                            child: Align(
+                              alignment: px < cw / 2
+                                  ? Alignment.centerRight
+                                  : Alignment.centerLeft,
+                              child: child,
+                            ),
+                          );
+                        }
+                      }(),
+                      //* tooltip end *//
+
+                      //* action buttons start *//
+                      Flow(
+                        delegate: PieDelegate(
+                          bounceAnimation: _buttonBounceAnimation,
+                          pointerOffset: _pointerOffset,
+                          canvasOffset: _canvasOffset,
+                          baseAngle: _baseAngle,
+                          angleDiff: _angleDiff,
+                          theme: _theme,
                         ),
-                        //* action buttons end *//
-                      ],
-                    ),
+                        children: [
+                          DecoratedBox(
+                            decoration:
+                                _theme.pointerDecoration ??
+                                BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color:
+                                        _theme.pointerColor ??
+                                        (_theme.brightness == Brightness.light
+                                            ? const Color(
+                                                0xFF000000,
+                                              ).withValues(alpha: 0.35)
+                                            : const Color(
+                                                0xFFFFFFFF,
+                                              ).withValues(alpha: 0.5)),
+                                    width: 4,
+                                  ),
+                                ),
+                          ),
+                          for (int i = 0; i < _actions.length; i++)
+                            PieButton(
+                              theme: _theme,
+                              action: _actions[i],
+                              angle: _getActionAngle(i),
+                              hovered: i == hoveredAction,
+                            ),
+                        ],
+                      ),
+                      //* action buttons end *//
+                    ],
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -564,6 +554,7 @@ class PieCanvasCoreState extends State<PieCanvasCore>
   void attachMenu({
     required bool rightClicked,
     required RenderBox renderBox,
+    required LayerLink layerLink,
     required Widget child,
     required Animation<double>? bounceAnimation,
     required Key menuKey,
@@ -622,9 +613,7 @@ class PieCanvasCoreState extends State<PieCanvasCore>
           ..forward(from: 0);
 
         _menuRenderBox = renderBox;
-        _menuOffset = renderBox.attached
-            ? renderBox.localToGlobal(Offset.zero)
-            : Offset.zero;
+        _menuLayerLink = layerLink;
         _menuChild = child;
         _childBounceAnimation = bounceAnimation;
         _onMenuToggle = onMenuToggle;
@@ -754,16 +743,19 @@ class PieCanvasCoreState extends State<PieCanvasCore>
   }
 }
 
+/// Paints the overlay around the menu, from the menu's own position.
 class OverlayPainter extends CustomPainter {
   const OverlayPainter({
     required this.color,
-    required this.menuOffset,
     required this.menuSize,
+    required this.canvasSize,
   });
 
   final Color color;
-  final Offset menuOffset;
   final Size menuSize;
+
+  /// Wherever the menu is, extending this far past it covers the canvas.
+  final Size canvasSize;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -771,13 +763,23 @@ class OverlayPainter extends CustomPainter {
     paint.color = color;
 
     final path = Path();
-    path.addRect(Rect.fromLTWH(0, 0, size.width, size.height));
-    path.addRect(menuOffset & menuSize);
+    path.addRect(
+      Rect.fromLTRB(
+        -canvasSize.width,
+        -canvasSize.height,
+        menuSize.width + canvasSize.width,
+        menuSize.height + canvasSize.height,
+      ),
+    );
+    path.addRect(Offset.zero & menuSize);
     path.fillType = PathFillType.evenOdd;
 
     canvas.drawPath(path, paint);
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(OverlayPainter oldDelegate) =>
+      color != oldDelegate.color ||
+      menuSize != oldDelegate.menuSize ||
+      canvasSize != oldDelegate.canvasSize;
 }
