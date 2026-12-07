@@ -136,6 +136,9 @@ class _PieMenuCoreState extends State<PieMenuCore>
   /// Render box of the current widget.
   RenderBox? get _renderBox => context.findRenderObject() as RenderBox?;
 
+  /// Links the canvas overlay copy of the child to this widget's position.
+  final _layerLink = LayerLink();
+
   @override
   void initState() {
     super.initState();
@@ -192,64 +195,67 @@ class _PieMenuCoreState extends State<PieMenuCore>
 
     _previouslyOwnMenuOpen = _state.menuKey == _uniqueKey && _state.menuOpen;
 
-    return Stack(
-      fit: StackFit.passthrough,
-      children: [
-        if (_theme.overlayStyle == PieOverlayStyle.around)
-          Positioned.fill(
-            child: AnimatedBuilder(
-              animation: _overlayFadeAnimation,
-              builder: (context, child) {
-                return Opacity(
-                  opacity: _overlayFadeAnimation.value,
-                  child: child,
-                );
-              },
-              child: ColoredBox(color: _theme.effectiveOverlayColor),
+    return CompositedTransformTarget(
+      link: _layerLink,
+      child: Stack(
+        fit: StackFit.passthrough,
+        children: [
+          if (_theme.overlayStyle == PieOverlayStyle.around)
+            Positioned.fill(
+              child: AnimatedBuilder(
+                animation: _overlayFadeAnimation,
+                builder: (context, child) {
+                  return Opacity(
+                    opacity: _overlayFadeAnimation.value,
+                    child: child,
+                  );
+                },
+                child: ColoredBox(color: _theme.effectiveOverlayColor),
+              ),
             ),
-          ),
-        MouseRegion(
-          cursor: SystemMouseCursors.click,
-          child: NotificationListener<PieMenuPressNotification>(
-            onNotification: (_) {
-              _childPressed = true;
-              return false;
-            },
-            child: Listener(
-              behavior: _theme.hitTestBehavior,
-              onPointerDown: _pointerDown,
-              onPointerUp: _pointerUp,
-              onPointerCancel: _pointerCancel,
-              child: GestureDetector(
+          MouseRegion(
+            cursor: SystemMouseCursors.click,
+            child: NotificationListener<PieMenuPressNotification>(
+              onNotification: (_) {
+                _childPressed = true;
+                return false;
+              },
+              child: Listener(
                 behavior: _theme.hitTestBehavior,
-                onTapDown: _onTapDown,
-                onTapCancel: _onTapCancel,
-                onTapUp: _onTapUp,
-                dragStartBehavior: DragStartBehavior.down,
-                child: AnimatedOpacity(
-                  opacity:
-                      _theme.overlayStyle == PieOverlayStyle.around &&
-                          _state.menuKey == _uniqueKey &&
-                          _state.menuOpen &&
-                          _state.hoveredAction != null
-                      ? _theme.childOpacityOnButtonHover
-                      : 1,
-                  duration: _theme.hoverDuration,
-                  curve: Curves.ease,
-                  child: _theme.childBounceEnabled
-                      ? BouncingWidget(
-                          theme: _theme,
-                          animation: bounceAnimation,
-                          pressedOffset: _localPressedOffset,
-                          child: widget.child,
-                        )
-                      : widget.child,
+                onPointerDown: _pointerDown,
+                onPointerUp: _pointerUp,
+                onPointerCancel: _pointerCancel,
+                child: GestureDetector(
+                  behavior: _theme.hitTestBehavior,
+                  onTapDown: _onTapDown,
+                  onTapCancel: _onTapCancel,
+                  onTapUp: _onTapUp,
+                  dragStartBehavior: DragStartBehavior.down,
+                  child: AnimatedOpacity(
+                    opacity:
+                        _theme.overlayStyle == PieOverlayStyle.around &&
+                            _state.menuKey == _uniqueKey &&
+                            _state.menuOpen &&
+                            _state.hoveredAction != null
+                        ? _theme.childOpacityOnButtonHover
+                        : 1,
+                    duration: _theme.hoverDuration,
+                    curve: Curves.ease,
+                    child: _theme.childBounceEnabled
+                        ? BouncingWidget(
+                            theme: _theme,
+                            animation: bounceAnimation,
+                            pressedOffset: _localPressedOffset,
+                            child: widget.child,
+                          )
+                        : widget.child,
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -389,6 +395,7 @@ class _PieMenuCoreState extends State<PieMenuCore>
       rightClicked: rightClicked,
       offset: offset,
       renderBox: _renderBox!,
+      layerLink: _layerLink,
       child: widget.child,
       bounceAnimation: _bounceAnimation,
       menuKey: _uniqueKey,
